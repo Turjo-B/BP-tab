@@ -25,11 +25,13 @@ import Feedback from './pages/Feedback';
 import PublicResults from './pages/PublicResults';
 
 function TournamentLayout({ children }) {
+  const [sidebarOpen, setSidebarOpen] = React.useState(false);
+
   return (
     <div className="flex flex-col h-screen overflow-hidden">
-      <Navbar />
+      <Navbar onMenuToggle={() => setSidebarOpen(o => !o)} />
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="flex-1 overflow-y-auto p-6">
           {children}
         </main>
