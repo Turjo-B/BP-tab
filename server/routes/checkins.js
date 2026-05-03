@@ -1,9 +1,11 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/rounds/:rid/checkins', (req, res) => {
+router.get('/:tid/rounds/:rid/checkins', ...auth, (req, res) => {
   try {
     const teams = db.prepare('SELECT t.*, i.name as institution_name FROM teams t LEFT JOIN institutions i ON t.institution_id=i.id WHERE t.tournament_id=?').all(req.params.tid);
     const adjs = db.prepare('SELECT a.*, i.name as institution_name FROM adjudicators a LEFT JOIN institutions i ON a.institution_id=i.id WHERE a.tournament_id=?').all(req.params.tid);
@@ -19,7 +21,7 @@ router.get('/:tid/rounds/:rid/checkins', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/checkins', (req, res) => {
+router.post('/:tid/checkins', ...auth, (req, res) => {
   try {
     const { round_id, entity_id, entity_type, checked_in } = req.body;
     if (!entity_id || !entity_type) return res.status(400).json({ error: 'entity_id and entity_type required' });
@@ -32,7 +34,7 @@ router.post('/:tid/checkins', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.get('/:tid/checkins/availability', (req, res) => {
+router.get('/:tid/checkins/availability', ...auth, (req, res) => {
   try {
     const { round_id } = req.query;
     const rows = db.prepare('SELECT * FROM checkins WHERE tournament_id=? AND round_id=? AND checked_in=1').all(req.params.tid, round_id || null);
@@ -41,3 +43,4 @@ router.get('/:tid/checkins/availability', (req, res) => {
 });
 
 module.exports = router;
+

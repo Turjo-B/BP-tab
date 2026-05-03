@@ -1,15 +1,17 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/venues', (req, res) => {
+router.get('/:tid/venues', ...auth, (req, res) => {
   try {
     res.json(db.prepare('SELECT * FROM venues WHERE tournament_id = ? ORDER BY priority DESC, name').all(req.params.tid));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/venues', (req, res) => {
+router.post('/:tid/venues', ...auth, (req, res) => {
   try {
     const { name, priority = 1, notes } = req.body;
     if (!name) return res.status(400).json({ error: 'Name required' });
@@ -19,7 +21,7 @@ router.post('/:tid/venues', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/venues/:id', (req, res) => {
+router.put('/:tid/venues/:id', ...auth, (req, res) => {
   try {
     const { name, priority, notes } = req.body;
     const cur = db.prepare('SELECT * FROM venues WHERE id = ?').get(req.params.id);
@@ -30,7 +32,7 @@ router.put('/:tid/venues/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/venues/:id', (req, res) => {
+router.delete('/:tid/venues/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM venues WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -38,3 +40,4 @@ router.delete('/:tid/venues/:id', (req, res) => {
 });
 
 module.exports = router;
+

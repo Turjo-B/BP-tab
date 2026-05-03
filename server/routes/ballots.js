@@ -1,9 +1,11 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/rounds/:rid/ballots', (req, res) => {
+router.get('/:tid/rounds/:rid/ballots', ...auth, (req, res) => {
   try {
     const debates = db.prepare('SELECT * FROM debates WHERE round_id = ?').all(req.params.rid);
     for (const d of debates) {
@@ -19,7 +21,7 @@ router.get('/:tid/rounds/:rid/ballots', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.get('/:tid/debates/:did/ballots', (req, res) => {
+router.get('/:tid/debates/:did/ballots', ...auth, (req, res) => {
   try {
     const ballots = db.prepare('SELECT * FROM ballots WHERE debate_id = ?').all(req.params.did);
     for (const b of ballots) {
@@ -29,7 +31,7 @@ router.get('/:tid/debates/:did/ballots', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/ballots', (req, res) => {
+router.post('/:tid/ballots', ...auth, (req, res) => {
   try {
     const { debate_id, adj_id, og_rank, oo_rank, cg_rank, co_rank, og_points, oo_points, cg_points, co_points, speaker_scores = [] } = req.body;
     if (!debate_id) return res.status(400).json({ error: 'debate_id required' });
@@ -60,7 +62,7 @@ router.post('/:tid/ballots', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/ballots/:id', (req, res) => {
+router.put('/:tid/ballots/:id', ...auth, (req, res) => {
   try {
     const { og_rank, oo_rank, cg_rank, co_rank, og_points, oo_points, cg_points, co_points, speaker_scores } = req.body;
     const cur = db.prepare('SELECT * FROM ballots WHERE id = ?').get(req.params.id);
@@ -82,7 +84,7 @@ router.put('/:tid/ballots/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/ballots/:id/confirm', (req, res) => {
+router.put('/:tid/ballots/:id/confirm', ...auth, (req, res) => {
   try {
     db.prepare('UPDATE ballots SET confirmed = 1 WHERE id = ?').run(req.params.id);
     // mark round completed if all debates have confirmed ballots
@@ -91,7 +93,7 @@ router.put('/:tid/ballots/:id/confirm', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/ballots/:id', (req, res) => {
+router.delete('/:tid/ballots/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM ballots WHERE id = ?').run(req.params.id);
     res.json({ ok: true });
@@ -99,3 +101,4 @@ router.delete('/:tid/ballots/:id', (req, res) => {
 });
 
 module.exports = router;
+

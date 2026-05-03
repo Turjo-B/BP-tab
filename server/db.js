@@ -2,10 +2,15 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const fs = require('fs');
 
-const dataDir = path.join(__dirname, 'data');
-if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir);
+// Support DATABASE_PATH env var for Railway (absolute) or default to ./db/tab.db
+const dbPath = process.env.DATABASE_PATH
+  ? path.resolve(process.env.DATABASE_PATH)
+  : path.join(__dirname, '..', 'db', 'tab.db');
 
-const db = new Database(path.join(dataDir, 'tab.db'));
+const dbDir = path.dirname(dbPath);
+if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true });
+
+const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -168,11 +173,32 @@ CREATE TABLE IF NOT EXISTS break_teams (
   remark TEXT DEFAULT 'none' CHECK(remark IN ('none','capped','lost_coin','ineligible'))
 );
 
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TEXT DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS tournament_access (
+  id TEXT PRIMARY KEY,
+  tournament_id TEXT NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+  user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK(role IN ('admin','staff')),
+  invite_token TEXT UNIQUE,
+  token_expires_at TEXT,
+  accepted INTEGER DEFAULT 0,
+  invited_at TEXT DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_teams_tournament ON teams(tournament_id);
 CREATE INDEX IF NOT EXISTS idx_speakers_team ON speakers(team_id);
 CREATE INDEX IF NOT EXISTS idx_debates_round ON debates(round_id);
 CREATE INDEX IF NOT EXISTS idx_ballots_debate ON ballots(debate_id);
 CREATE INDEX IF NOT EXISTS idx_speaker_scores_ballot ON speaker_scores(ballot_id);
+CREATE INDEX IF NOT EXISTS idx_tournament_access_token ON tournament_access(invite_token);
+CREATE INDEX IF NOT EXISTS idx_tournament_access_user ON tournament_access(user_id, tournament_id);
 `);
 
 module.exports = db;

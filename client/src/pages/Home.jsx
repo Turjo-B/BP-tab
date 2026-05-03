@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../api';
 import toast from 'react-hot-toast';
+import Navbar from '../components/Navbar';
 
 export default function Home() {
   const [tournaments, setTournaments] = useState([]);
@@ -23,7 +24,9 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-bg p-8">
+    <div className="min-h-screen bg-bg flex flex-col">
+      <Navbar />
+      <div className="flex-1 overflow-y-auto p-8">
       <div className="max-w-4xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -72,6 +75,7 @@ export default function Home() {
             ))}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

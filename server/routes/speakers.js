@@ -1,9 +1,11 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/speakers', (req, res) => {
+router.get('/:tid/speakers', ...auth, (req, res) => {
   try {
     const rows = db.prepare(`
       SELECT s.*, t.name as team_name, i.name as institution_name, i.code as institution_code
@@ -17,7 +19,7 @@ router.get('/:tid/speakers', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/speakers', (req, res) => {
+router.post('/:tid/speakers', ...auth, (req, res) => {
   try {
     const { team_id, name, email, gender, language_status = 'native' } = req.body;
     if (!team_id || !name) return res.status(400).json({ error: 'team_id and name required' });
@@ -28,7 +30,7 @@ router.post('/:tid/speakers', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/speakers/:id', (req, res) => {
+router.put('/:tid/speakers/:id', ...auth, (req, res) => {
   try {
     const { name, email, gender, language_status } = req.body;
     db.prepare('UPDATE speakers SET name=COALESCE(?,name), email=COALESCE(?,email), gender=COALESCE(?,gender), language_status=COALESCE(?,language_status) WHERE id=? AND tournament_id=?')
@@ -37,7 +39,7 @@ router.put('/:tid/speakers/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/speakers/:id', (req, res) => {
+router.delete('/:tid/speakers/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM speakers WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -45,3 +47,4 @@ router.delete('/:tid/speakers/:id', (req, res) => {
 });
 
 module.exports = router;
+

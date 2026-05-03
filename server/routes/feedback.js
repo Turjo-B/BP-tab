@@ -1,9 +1,11 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/feedback', (req, res) => {
+router.get('/:tid/feedback', ...auth, (req, res) => {
   try {
     const { adj_id, round_id } = req.query;
     let query = `
@@ -26,7 +28,7 @@ router.get('/:tid/feedback', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/feedback', (req, res) => {
+router.post('/:tid/feedback', ...auth, (req, res) => {
   try {
     const { debate_id, source_adj_id, target_adj_id, score, comments } = req.body;
     if (!debate_id || !target_adj_id || !score) return res.status(400).json({ error: 'debate_id, target_adj_id, score required' });
@@ -37,7 +39,7 @@ router.post('/:tid/feedback', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.get('/:tid/adjudicators/:aid/feedback-score', (req, res) => {
+router.get('/:tid/adjudicators/:aid/feedback-score', ...auth, (req, res) => {
   try {
     const row = db.prepare(`
       SELECT AVG(f.score) as avg_score, COUNT(f.id) as count
@@ -50,7 +52,7 @@ router.get('/:tid/adjudicators/:aid/feedback-score', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/feedback/:id', (req, res) => {
+router.delete('/:tid/feedback/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM feedback WHERE id=?').run(req.params.id);
     res.json({ ok: true });
@@ -58,3 +60,4 @@ router.delete('/:tid/feedback/:id', (req, res) => {
 });
 
 module.exports = router;
+

@@ -1,7 +1,9 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
 // ---- helpers ----
 
@@ -129,7 +131,7 @@ function assignPositions(group, tid, roundSeq) {
 
 // ---- routes ----
 
-router.post('/:tid/rounds/:rid/generate-draw', (req, res) => {
+router.post('/:tid/rounds/:rid/generate-draw', ...auth, (req, res) => {
   try {
     const round = db.prepare('SELECT * FROM rounds WHERE id = ? AND tournament_id = ?').get(req.params.rid, req.params.tid);
     if (!round) return res.status(404).json({ error: 'Round not found' });
@@ -237,7 +239,7 @@ router.get('/:tid/rounds/:rid/draw', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/debates/:did', (req, res) => {
+router.put('/:tid/debates/:did', ...auth, (req, res) => {
   try {
     const { og_team_id, oo_team_id, cg_team_id, co_team_id, venue_id } = req.body;
     const cur = db.prepare('SELECT * FROM debates WHERE id = ?').get(req.params.did);
@@ -248,7 +250,7 @@ router.put('/:tid/debates/:did', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/rounds/:rid/confirm-draw', (req, res) => {
+router.post('/:tid/rounds/:rid/confirm-draw', ...auth, (req, res) => {
   try {
     db.prepare("UPDATE rounds SET status='confirmed' WHERE id = ? AND tournament_id = ?").run(req.params.rid, req.params.tid);
     res.json({ ok: true });
@@ -256,3 +258,4 @@ router.post('/:tid/rounds/:rid/confirm-draw', (req, res) => {
 });
 
 module.exports = router;
+

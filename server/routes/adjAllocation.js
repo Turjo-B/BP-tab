@@ -1,9 +1,11 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.post('/:tid/rounds/:rid/auto-allocate', (req, res) => {
+router.post('/:tid/rounds/:rid/auto-allocate', ...auth, (req, res) => {
   try {
     const round = db.prepare('SELECT * FROM rounds WHERE id = ? AND tournament_id = ?').get(req.params.rid, req.params.tid);
     if (!round) return res.status(404).json({ error: 'Round not found' });
@@ -34,7 +36,7 @@ router.post('/:tid/rounds/:rid/auto-allocate', (req, res) => {
       }
     }
 
-    // adj → which debates they've judged before (soft conflict)
+    // adj â†’ which debates they've judged before (soft conflict)
     const adjPastTeams = {};
     for (const adj of adjs) {
       const rows = db.prepare(`
@@ -118,7 +120,7 @@ router.post('/:tid/rounds/:rid/auto-allocate', (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
 });
 
-router.get('/:tid/rounds/:rid/allocation', (req, res) => {
+router.get('/:tid/rounds/:rid/allocation', ...auth, (req, res) => {
   try {
     const debates = db.prepare('SELECT * FROM debates WHERE round_id = ?').all(req.params.rid);
     for (const d of debates) {
@@ -128,7 +130,7 @@ router.get('/:tid/rounds/:rid/allocation', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/debates/:did/adjudicators', (req, res) => {
+router.put('/:tid/debates/:did/adjudicators', ...auth, (req, res) => {
   try {
     const { adjudicators } = req.body; // [{adj_id, role}]
     db.prepare('DELETE FROM debate_adjudicators WHERE debate_id = ?').run(req.params.did);
@@ -149,3 +151,4 @@ function buildConflictMap(conflicts) {
 }
 
 module.exports = router;
+

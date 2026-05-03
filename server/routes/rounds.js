@@ -1,15 +1,17 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
-router.get('/:tid/rounds', (req, res) => {
+router.get('/:tid/rounds', ...auth, (req, res) => {
   try {
     res.json(db.prepare('SELECT * FROM rounds WHERE tournament_id = ? ORDER BY seq').all(req.params.tid));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/rounds', (req, res) => {
+router.post('/:tid/rounds', ...auth, (req, res) => {
   try {
     const { name, stage = 'preliminary', motion, info_slide } = req.body;
     const maxSeq = db.prepare('SELECT COALESCE(MAX(seq),0) as m FROM rounds WHERE tournament_id = ?').get(req.params.tid).m;
@@ -22,7 +24,7 @@ router.post('/:tid/rounds', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/rounds/:id', (req, res) => {
+router.put('/:tid/rounds/:id', ...auth, (req, res) => {
   try {
     const { name, status, motion, info_slide, stage, started_at } = req.body;
     const cur = db.prepare('SELECT * FROM rounds WHERE id = ?').get(req.params.id);
@@ -33,7 +35,7 @@ router.put('/:tid/rounds/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/rounds/:id', (req, res) => {
+router.delete('/:tid/rounds/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM rounds WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -41,3 +43,4 @@ router.delete('/:tid/rounds/:id', (req, res) => {
 });
 
 module.exports = router;
+

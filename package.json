@@ -1,8 +1,14 @@
 {
-  "name": "bp-tab",
+  "name": "tabsystem",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
+    "build": "cd client && npm install && npm run build",
+    "start": "node server/index.js",
+    "postinstall": "npm run build",
     "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "install:all": "npm install && npm install --prefix server && npm install --prefix client"
   },

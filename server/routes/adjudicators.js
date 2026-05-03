@@ -1,17 +1,19 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
 const getAdj = (id) => db.prepare('SELECT a.*, i.name as institution_name, i.code as institution_code FROM adjudicators a LEFT JOIN institutions i ON a.institution_id = i.id WHERE a.id = ?').get(id);
 
-router.get('/:tid/adjudicators', (req, res) => {
+router.get('/:tid/adjudicators', ...auth, (req, res) => {
   try {
     res.json(db.prepare('SELECT a.*, i.name as institution_name, i.code as institution_code FROM adjudicators a LEFT JOIN institutions i ON a.institution_id = i.id WHERE a.tournament_id = ? ORDER BY a.base_score DESC').all(req.params.tid));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/adjudicators', (req, res) => {
+router.post('/:tid/adjudicators', ...auth, (req, res) => {
   try {
     const { name, institution_id, base_score = 75, gender, independent = 0, trainee = 0, notes } = req.body;
     if (!name) return res.status(400).json({ error: 'Name required' });
@@ -22,7 +24,7 @@ router.post('/:tid/adjudicators', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/adjudicators/:id', (req, res) => {
+router.put('/:tid/adjudicators/:id', ...auth, (req, res) => {
   try {
     const { name, institution_id, base_score, gender, independent, trainee, notes } = req.body;
     const cur = db.prepare('SELECT * FROM adjudicators WHERE id = ?').get(req.params.id);
@@ -40,7 +42,7 @@ router.put('/:tid/adjudicators/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/adjudicators/:id', (req, res) => {
+router.delete('/:tid/adjudicators/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM adjudicators WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -48,7 +50,7 @@ router.delete('/:tid/adjudicators/:id', (req, res) => {
 });
 
 // CSV: name,institution_code,score
-router.post('/:tid/adjudicators/import', (req, res) => {
+router.post('/:tid/adjudicators/import', ...auth, (req, res) => {
   try {
     const { csv } = req.body;
     if (!csv) return res.status(400).json({ error: 'CSV required' });
@@ -79,13 +81,13 @@ router.post('/:tid/adjudicators/import', (req, res) => {
 });
 
 // Conflicts
-router.get('/:tid/conflicts', (req, res) => {
+router.get('/:tid/conflicts', ...auth, (req, res) => {
   try {
     res.json(db.prepare('SELECT * FROM conflicts WHERE tournament_id = ?').all(req.params.tid));
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/conflicts', (req, res) => {
+router.post('/:tid/conflicts', ...auth, (req, res) => {
   try {
     const { type, adj_id, target_id, target_type } = req.body;
     if (!type || !adj_id || !target_id || !target_type) return res.status(400).json({ error: 'All fields required' });
@@ -97,7 +99,7 @@ router.post('/:tid/conflicts', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/conflicts/:id', (req, res) => {
+router.delete('/:tid/conflicts/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM conflicts WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -117,3 +119,4 @@ function parseCSVLine(line) {
 }
 
 module.exports = router;
+

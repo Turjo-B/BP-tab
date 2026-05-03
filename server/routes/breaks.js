@@ -1,7 +1,9 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
 router.get('/:tid/breaks', (req, res) => {
   try {
@@ -23,7 +25,7 @@ router.get('/:tid/breaks/categories', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/breaks/categories', (req, res) => {
+router.post('/:tid/breaks/categories', ...auth, (req, res) => {
   try {
     const { name, slug, break_size = 8, rule = 'standard' } = req.body;
     const id = uuidv4();
@@ -32,7 +34,7 @@ router.post('/:tid/breaks/categories', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/breaks/generate', (req, res) => {
+router.post('/:tid/breaks/generate', ...auth, (req, res) => {
   try {
     const { category_id } = req.body;
     const category = category_id
@@ -111,7 +113,7 @@ router.post('/:tid/breaks/generate', (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/break-teams/:id', (req, res) => {
+router.put('/:tid/break-teams/:id', ...auth, (req, res) => {
   try {
     const { remark } = req.body;
     db.prepare('UPDATE break_teams SET remark=? WHERE id=?').run(remark, req.params.id);
@@ -119,7 +121,7 @@ router.put('/:tid/break-teams/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/rounds/:rid/generate-elimination-draw', (req, res) => {
+router.post('/:tid/rounds/:rid/generate-elimination-draw', ...auth, (req, res) => {
   try {
     const { category_id } = req.body;
     const category = category_id
@@ -145,7 +147,7 @@ router.post('/:tid/rounds/:rid/generate-elimination-draw', (req, res) => {
       // Debate 2: seed2(OG), seed7(OO), seed6(CG), seed3(CO)
       // Debate 3: seed3 already used... standard BP octo:
       // Actually for BP octo (8 teams, 4 debates of 4):
-      // D1: 1(OG), 8(OO), 4(CG), 5(CO)  → top vs bottom
+      // D1: 1(OG), 8(OO), 4(CG), 5(CO)  â†’ top vs bottom
       // D2: 2(OG), 7(OO), 3(CG), 6(CO)
       const pairings = [
         [0, 7, 3, 4], // seeds 1,8,4,5
@@ -177,3 +179,4 @@ router.post('/:tid/rounds/:rid/generate-elimination-draw', (req, res) => {
 });
 
 module.exports = router;
+

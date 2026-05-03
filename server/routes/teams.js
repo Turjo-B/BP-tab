@@ -1,7 +1,9 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { v4: uuidv4 } = require('uuid');
+const { requireAuth, requireRole } = require('../middleware/auth');
+const auth = [requireAuth, requireRole('staff')];
 
 const getTeam = (id) => {
   const team = db.prepare('SELECT t.*, i.name as institution_name, i.code as institution_code FROM teams t LEFT JOIN institutions i ON t.institution_id = i.id WHERE t.id = ?').get(id);
@@ -9,7 +11,7 @@ const getTeam = (id) => {
   return team;
 };
 
-router.get('/:tid/teams', (req, res) => {
+router.get('/:tid/teams', ...auth, (req, res) => {
   try {
     const teams = db.prepare('SELECT t.*, i.name as institution_name, i.code as institution_code FROM teams t LEFT JOIN institutions i ON t.institution_id = i.id WHERE t.tournament_id = ? ORDER BY t.name').all(req.params.tid);
     for (const t of teams) t.speakers = db.prepare('SELECT * FROM speakers WHERE team_id = ?').all(t.id);
@@ -17,7 +19,7 @@ router.get('/:tid/teams', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.post('/:tid/teams', (req, res) => {
+router.post('/:tid/teams', ...auth, (req, res) => {
   try {
     const { name, institution_id, break_category = 'open', emoji, notes } = req.body;
     if (!name) return res.status(400).json({ error: 'Name required' });
@@ -28,7 +30,7 @@ router.post('/:tid/teams', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.put('/:tid/teams/:id', (req, res) => {
+router.put('/:tid/teams/:id', ...auth, (req, res) => {
   try {
     const { name, institution_id, break_category, emoji, notes } = req.body;
     db.prepare('UPDATE teams SET name=COALESCE(?,name), institution_id=?, break_category=COALESCE(?,break_category), emoji=?, notes=? WHERE id=? AND tournament_id=?')
@@ -37,7 +39,7 @@ router.put('/:tid/teams/:id', (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-router.delete('/:tid/teams/:id', (req, res) => {
+router.delete('/:tid/teams/:id', ...auth, (req, res) => {
   try {
     db.prepare('DELETE FROM teams WHERE id = ? AND tournament_id = ?').run(req.params.id, req.params.tid);
     res.json({ ok: true });
@@ -45,7 +47,7 @@ router.delete('/:tid/teams/:id', (req, res) => {
 });
 
 // CSV import: team_name,institution_code,speaker1,speaker2
-router.post('/:tid/teams/import', (req, res) => {
+router.post('/:tid/teams/import', ...auth, (req, res) => {
   try {
     const { csv } = req.body;
     if (!csv) return res.status(400).json({ error: 'CSV data required' });
@@ -89,3 +91,4 @@ function parseCSVLine(line) {
 }
 
 module.exports = router;
+

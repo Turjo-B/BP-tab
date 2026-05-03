@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const router = express.Router();
 const db = require('../db');
 
@@ -59,7 +59,7 @@ router.get('/:tid/standings/teams', (req, res) => {
       };
     });
 
-    // Sort: points → wins → total_speaks → avg_speaks
+    // Sort: points â†’ wins â†’ total_speaks â†’ avg_speaks
     standings.sort((a, b) => {
       if (b.total_points !== a.total_points) return b.total_points - a.total_points;
       if (b.wins !== a.wins) return b.wins - a.wins;
@@ -112,3 +112,4 @@ router.get('/:tid/standings/speakers', (req, res) => {
 });
 
 module.exports = router;
+
